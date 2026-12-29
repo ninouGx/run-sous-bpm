@@ -6,17 +6,15 @@
 /// - `RUST_LOG=error` - Only errors
 pub fn init_tracing() {
     // Determine if we should use pretty or compact format based on environment
-    let use_pretty = std::env::var("LOG_FORMAT")
-        .map(|f| f.to_lowercase() == "pretty")
-        .unwrap_or(true); // Default to pretty for development
+    let use_pretty = std::env::var("LOG_FORMAT").map_or(true, |f| f.to_lowercase() == "pretty"); // Default to pretty for development
 
     let env_filter = tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| {
         // Default filter configuration
         // - Your app at INFO level
-        // - Database queries at DEBUG
+        // - Database queries only when slow or failing, because statements at DEBUG fill the log
         // - Tower HTTP middleware at INFO
         // - Axum rejections at TRACE (helps debug extractor issues)
-        "run_sous_bpm_api=info,run_sous_bpm_core=info,run_sous_bpm_integrations=info,sqlx=debug,tower_http=info,axum::rejection=trace".into()
+        "run_sous_bpm_api=info,run_sous_bpm_core=info,run_sous_bpm_integrations=info,sqlx=warn,tower_http=info,axum::rejection=trace".into()
     });
 
     let subscriber = tracing_subscriber::fmt()

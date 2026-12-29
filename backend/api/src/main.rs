@@ -4,7 +4,7 @@ mod responses;
 mod tracing_config;
 
 use axum::extract::MatchedPath;
-use axum::http::{HeaderValue, Method, Request, Response};
+use axum::http::{header, HeaderValue, Method, Request, Response};
 use axum::{
     middleware::from_fn,
     routing::{get, patch, post},
@@ -37,6 +37,7 @@ use tower_governor::{
 use tower_http::classify::ServerErrorsFailureClass;
 use tower_http::cors::AllowOrigin;
 use tower_http::cors::CorsLayer;
+use tower_http::set_header::SetResponseHeaderLayer;
 use tower_http::trace::TraceLayer;
 use tower_sessions::{
     cookie::{time, SameSite},
@@ -122,9 +123,7 @@ async fn main() -> anyhow::Result<()> {
     // - HttpOnly: prevents JavaScript access to cookies (default in tower_sessions)
     // - Secure: only send cookie over HTTPS (configurable via COOKIE_SECURE env var)
     // - SameSite::Strict: only send cookie for same-site requests (prevents CSRF)
-    let cookie_secure = std::env::var("COOKIE_SECURE")
-        .map(|v| v.to_lowercase() == "true")
-        .unwrap_or(false); // Default to false for local development
+    let cookie_secure = std::env::var("COOKIE_SECURE").is_ok_and(|v| v.to_lowercase() == "true"); // Default to false for local development
 
     let session_layer = SessionManagerLayer::new(session_store)
         .with_name("run_sous_bpm_session")
@@ -156,10 +155,7 @@ async fn main() -> anyhow::Result<()> {
             Method::DELETE,
             Method::OPTIONS,
         ])
-        .allow_headers([
-            axum::http::header::CONTENT_TYPE,
-            axum::http::header::AUTHORIZATION,
-        ]);
+        .allow_headers([header::CONTENT_TYPE, header::AUTHORIZATION]);
 
     // Auth-specific rate limit: 5 attempts/minute, burst 5 (blocks brute-force on login/register)
     let auth_rate_config = {
@@ -230,7 +226,8 @@ async fn main() -> anyhow::Result<()> {
                 "http_request",
                 method = %request.method(),
                 matched_path,
-                uri = %request.uri(),
+                // The path only: the OAuth callback carries its code and state in the query.
+                path = %request.uri().path(),
                 version = ?request.version(),
                 user_id,
                 status = tracing::field::Empty,
@@ -280,6 +277,21 @@ async fn main() -> anyhow::Result<()> {
             },
         );
 
+    // This API only returns JSON and redirects, so no response needs to load or be framed.
+    let security_headers = [
+        (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+        (header::X_FRAME_OPTIONS, "DENY"),
+        (header::REFERRER_POLICY, "no-referrer"),
+        (
+            header::CONTENT_SECURITY_POLICY,
+            "default-src 'none'; frame-ancestors 'none'",
+        ),
+        (header::CACHE_CONTROL, "no-store"),
+    ]
+    .map(|(name, value)| {
+        SetResponseHeaderLayer::if_not_present(name, HeaderValue::from_static(value))
+    });
+
     let app = Router::new()
         .merge(public_routes)
         .merge(protected_routes)
@@ -289,6 +301,7 @@ async fn main() -> anyhow::Result<()> {
         .layer(cors)
         .layer(auth_layer)
         .fallback(handler_404);
+    let app = security_headers.into_iter().fold(app, Router::layer);
 
     let port = std::env::var("PORT").unwrap_or_else(|_| "3000".to_string());
     let listener = tokio::net::TcpListener::bind(format!("0.0.0.0:{port}")).await?;
