@@ -2,7 +2,7 @@
  * GeoJSON transformation utilities for converting activity data to map-ready formats.
  */
 
-import type { MusicSegment, ActivityStream } from "$lib/shared/api/types";
+import type { MusicSegment, ActivityStream } from "#lib/shared/api/types.ts";
 import { getTrackColor } from "./track-colors";
 
 /**

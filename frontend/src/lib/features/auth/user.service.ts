@@ -1,6 +1,6 @@
-import { apiClient } from "$lib/shared/api/client";
-import { API_ENDPOINTS } from "$lib/shared/api/endpoints";
-import { userStore } from "$lib/stores/user";
+import { apiClient } from "#lib/shared/api/client.ts";
+import { API_ENDPOINTS } from "#lib/shared/api/endpoints.ts";
+import { userStore } from "#lib/stores/user.ts";
 
 export interface UpdateLastfmUsernameRequest {
   lastfm_username: string;
@@ -12,7 +12,7 @@ export interface UpdateLastfmUsernameResponse {
 
 export const userService = {
   async updateLastfmUsername(username: string): Promise<void> {
-    const response = await apiClient.patch<UpdateLastfmUsernameResponse>(
+    await apiClient.patch<UpdateLastfmUsernameResponse>(
       API_ENDPOINTS.user.update,
       { lastfm_username: username } satisfies UpdateLastfmUsernameRequest,
     );

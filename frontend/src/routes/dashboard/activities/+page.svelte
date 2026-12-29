@@ -4,7 +4,7 @@
     activitiesStore,
     sortedActivities,
     ActivityList,
-  } from "$lib/features/activity";
+  } from "#lib/features/activity/index.ts";
   import { toast } from "svelte-sonner";
 
   onMount(async () => {
@@ -16,7 +16,9 @@
       await activitiesStore.sync();
       toast.success("Activities synced successfully!");
     } catch (error: unknown) {
-      toast.error(error instanceof Error ? error.message : "Failed to sync activities");
+      toast.error(
+        error instanceof Error ? error.message : "Failed to sync activities",
+      );
     }
   }
 </script>

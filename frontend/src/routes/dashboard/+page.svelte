@@ -1,36 +1,34 @@
 <script lang="ts">
-  import { userStore } from "$lib/stores/user";
-  import { Button } from "$lib/components/ui/button";
-  import { Badge } from "$lib/components/ui/badge";
-  import { Input } from "$lib/components/ui/input";
-  import { Label } from "$lib/components/ui/label";
+  import { userStore } from "#lib/stores/user.ts";
+  import { Button } from "#lib/components/ui/button/index.ts";
+  import { Badge } from "#lib/components/ui/badge/index.ts";
+  import { Input } from "#lib/components/ui/input/index.ts";
+  import { Label } from "#lib/components/ui/label/index.ts";
   import {
     Card,
     CardContent,
-    CardDescription,
     CardHeader,
     CardTitle,
-  } from "$lib/components/ui/card";
-  import { oauthService } from "$lib/features/auth/oauth.service";
-  import { userService } from "$lib/features/auth/user.service";
-  import { authService } from "$lib/features/auth/auth.service";
-  import { OauthProvider } from "$lib/shared/api/types";
-  import { goto } from "$app/navigation";
+  } from "#lib/components/ui/card/index.ts";
+  import { oauthService } from "#lib/features/auth/oauth.service.ts";
+  import { userService } from "#lib/features/auth/user.service.ts";
+  import { authService } from "#lib/features/auth/auth.service.ts";
+  import { OauthProvider } from "#lib/shared/api/types.ts";
   import { toast } from "svelte-sonner";
   import { type } from "arktype";
-  import { lastfmUsernameSchema } from "$lib/schemas/user";
+  import { lastfmUsernameSchema } from "#lib/schemas/user.ts";
   import { onMount, onDestroy } from "svelte";
   import {
     activitiesStore,
     sortedActivities,
     ActivityList,
-  } from "$lib/features/activity";
+  } from "#lib/features/activity/index.ts";
 
   let stravaConnected = $derived(
-    $userStore.user?.oauth_connections?.strava ?? false
+    $userStore.user?.oauth_connections?.strava ?? false,
   );
   let spotifyConnected = $derived(
-    $userStore.user?.oauth_connections?.spotify ?? false
+    $userStore.user?.oauth_connections?.spotify ?? false,
   );
   let isLastFmUsernameSet = $derived(!!$userStore.user?.lastfm_username);
 
@@ -116,7 +114,7 @@
     if (event.origin !== window.location.origin) {
       console.warn(
         "Ignoring OAuth message from untrusted origin:",
-        event.origin
+        event.origin,
       );
       return;
     }
@@ -155,7 +153,7 @@
       toast.success("Activities synced successfully!");
     } catch (error: unknown) {
       toast.error(
-        error instanceof Error ? error.message : "Failed to sync activities"
+        error instanceof Error ? error.message : "Failed to sync activities",
       );
     }
   }
@@ -325,9 +323,9 @@
             {:else if isLastFmUsernameSet}
               <div class="space-y-2">
                 <p class="text-sm text-muted-foreground">
-                  Username: <span class="font-medium text-foreground"
-                    >{$userStore.user?.lastfm_username}</span
-                  >
+                  Username: <span class="font-medium text-foreground">
+                    {$userStore.user?.lastfm_username}
+                  </span>
                 </p>
                 <Button
                   variant="outline"

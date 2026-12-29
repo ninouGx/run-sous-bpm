@@ -5,6 +5,8 @@
 
 import type { Map } from "maplibre-gl";
 
+type MapComponents = typeof import("svelte-maplibre-gl");
+
 /**
  * Creates a reactive state object for managing MapLibre lifecycle.
  * Handles lazy loading of map components and proper cleanup on unmount.
@@ -34,12 +36,14 @@ import type { Map } from "maplibre-gl";
  */
 export function createMapLifecycleState() {
   // Lazy-loaded MapLibre components
-  let MapLibre = $state<any>(null);
-  let NavigationControl = $state<any>(null);
-  let ScaleControl = $state<any>(null);
-  let GeoJSONSource = $state<any>(null);
-  let LineLayer = $state<any>(null);
-  let FeatureState = $state<any>(null);
+  let MapLibre = $state<MapComponents["MapLibre"] | null>(null);
+  let NavigationControl = $state<MapComponents["NavigationControl"] | null>(
+    null,
+  );
+  let ScaleControl = $state<MapComponents["ScaleControl"] | null>(null);
+  let GeoJSONSource = $state<MapComponents["GeoJSONSource"] | null>(null);
+  let LineLayer = $state<MapComponents["LineLayer"] | null>(null);
+  let FeatureState = $state<MapComponents["FeatureState"] | null>(null);
   let componentsLoaded = $state(false);
 
   // Map instance and style loading
@@ -95,7 +99,14 @@ export function createMapLifecycleState() {
     async loadComponents() {
       if (componentsLoaded) return;
 
-      const module = await import("svelte-maplibre-gl");
+      // MapLibre needs the address that Vite gives to its worker script.
+      const [module, { setWorkerUrl }, { default: workerUrl }] =
+        await Promise.all([
+          import("svelte-maplibre-gl"),
+          import("maplibre-gl"),
+          import("maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url"),
+        ]);
+      setWorkerUrl(workerUrl);
       MapLibre = module.MapLibre;
       NavigationControl = module.NavigationControl;
       ScaleControl = module.ScaleControl;
@@ -113,7 +124,7 @@ export function createMapLifecycleState() {
       if (map) {
         try {
           map.remove();
-        } catch (e) {
+        } catch {
           // Map already removed, ignore
         }
         map = undefined;

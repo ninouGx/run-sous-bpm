@@ -1,4 +1,4 @@
-import type { OauthProvider } from "$lib/shared/api/types";
+import type { OauthProvider } from "#lib/shared/api/types.ts";
 
 export const API_ENDPOINTS = {
   auth: {

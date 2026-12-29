@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { HTMLAttributes } from "svelte/elements";
-  import { cn, type WithElementRef } from "$lib/utils.js";
+  import { cn, type WithElementRef } from "#lib/utils.ts";
 
   let {
     ref = $bindable(null),
@@ -15,7 +15,7 @@
   data-slot="card"
   class={cn(
     "bg-card text-card-foreground flex flex-col gap-2 rounded-xl border py-6 shadow-sm",
-    className
+    className,
   )}
   {...restProps}
 >

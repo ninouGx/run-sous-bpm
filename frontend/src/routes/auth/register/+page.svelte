@@ -1,16 +1,16 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
-  import { authService } from "$lib/features/auth/auth.service";
-  import { Button } from "$lib/components/ui/button";
+  import { authService } from "#lib/features/auth/auth.service.ts";
+  import { Button } from "#lib/components/ui/button/index.ts";
   import {
     Card,
     CardContent,
     CardDescription,
     CardHeader,
     CardTitle,
-  } from "$lib/components/ui/card";
-  import { Input } from "$lib/components/ui/input";
-  import { Label } from "$lib/components/ui/label";
+  } from "#lib/components/ui/card/index.ts";
+  import { Input } from "#lib/components/ui/input/index.ts";
+  import { Label } from "#lib/components/ui/label/index.ts";
 
   let email = $state("");
   let password = $state("");
@@ -25,17 +25,17 @@
     error = "";
 
     if (!email) {
-      validationErrors.email = 'Email is required';
+      validationErrors.email = "Email is required";
     }
     if (!password) {
-      validationErrors.password = 'Password is required';
+      validationErrors.password = "Password is required";
     } else if (password.length < 8) {
-      validationErrors.password = 'Password must be at least 8 characters';
+      validationErrors.password = "Password must be at least 8 characters";
     }
     if (!confirmPassword) {
-      validationErrors.confirmPassword = 'Please confirm your password';
+      validationErrors.confirmPassword = "Please confirm your password";
     } else if (password !== confirmPassword) {
-      validationErrors.form = 'Passwords do not match';
+      validationErrors.form = "Passwords do not match";
     }
 
     if (Object.keys(validationErrors).length > 0) {
@@ -73,7 +73,13 @@
         <p class="mt-1">Redirecting to login...</p>
       </div>
     {:else}
-      <form onsubmit={(e) => { e.preventDefault(); handleSubmit(); }} class="space-y-4">
+      <form
+        onsubmit={(e) => {
+          e.preventDefault();
+          handleSubmit();
+        }}
+        class="space-y-4"
+      >
         <div class="space-y-2">
           <Label for="email">Email</Label>
           <Input
@@ -116,17 +122,23 @@
             disabled={isLoading}
           />
           {#if validationErrors.confirmPassword}
-            <p class="text-sm text-destructive">{validationErrors.confirmPassword}</p>
+            <p class="text-sm text-destructive">
+              {validationErrors.confirmPassword}
+            </p>
           {/if}
         </div>
 
         {#if error}
-          <div class="text-sm text-destructive bg-destructive/10 p-3 rounded-md">
+          <div
+            class="text-sm text-destructive bg-destructive/10 p-3 rounded-md"
+          >
             {error}
           </div>
         {/if}
         {#if validationErrors.form}
-          <div class="text-sm text-destructive bg-destructive/10 p-3 rounded-md">
+          <div
+            class="text-sm text-destructive bg-destructive/10 p-3 rounded-md"
+          >
             {validationErrors.form}
           </div>
         {/if}

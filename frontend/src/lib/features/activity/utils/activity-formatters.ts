@@ -1,4 +1,4 @@
-import type { StravaActivity } from "$lib/shared/api/types";
+import type { StravaActivity } from "#lib/shared/api/types.ts";
 
 /**
  * Format distance from meters to km with 2 decimal places

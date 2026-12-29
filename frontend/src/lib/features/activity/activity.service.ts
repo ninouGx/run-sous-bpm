@@ -1,6 +1,6 @@
-import { apiClient } from "$lib/shared/api/client";
-import { API_ENDPOINTS } from "$lib/shared/api/endpoints";
-import type { ActivityStream, StravaActivity } from "$lib/shared/api/types";
+import { apiClient } from "#lib/shared/api/client.ts";
+import { API_ENDPOINTS } from "#lib/shared/api/endpoints.ts";
+import type { ActivityStream, StravaActivity } from "#lib/shared/api/types.ts";
 
 class ActivitiesService {
   /**

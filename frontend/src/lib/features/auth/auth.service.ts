@@ -1,12 +1,12 @@
-import { apiClient } from "$lib/shared/api/client";
-import { API_ENDPOINTS } from "$lib/shared/api/endpoints";
-import { userStore } from "$lib/stores/user";
+import { apiClient } from "#lib/shared/api/client.ts";
+import { API_ENDPOINTS } from "#lib/shared/api/endpoints.ts";
+import { userStore } from "#lib/stores/user.ts";
 import type {
   LoginRequest,
   RegisterRequest,
   User,
   AuthResponse,
-} from "$lib/shared/api/types";
+} from "#lib/shared/api/types.ts";
 
 export const authService = {
   async checkAuth(): Promise<User | null> {
@@ -15,7 +15,7 @@ export const authService = {
       const user = await apiClient.get<User>(API_ENDPOINTS.auth.me);
       userStore.setUser(user);
       return user;
-    } catch (error) {
+    } catch {
       userStore.clearUser();
       return null;
     }
@@ -30,12 +30,11 @@ export const authService = {
     return response.user;
   },
 
-  async register(credentials: RegisterRequest): Promise<User> {
-    const response = await apiClient.post<{ id: string; email: string }>(
+  async register(credentials: RegisterRequest): Promise<void> {
+    await apiClient.post<{ message: string }>(
       API_ENDPOINTS.auth.register,
       credentials,
     );
-    return response;
   },
 
   async logout(): Promise<void> {

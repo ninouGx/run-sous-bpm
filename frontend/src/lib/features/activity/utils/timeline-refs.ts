@@ -1,15 +1,15 @@
 /**
- * Svelte action for managing timeline item references with automatic cleanup.
+ * Svelte attachment for managing timeline item references with automatic cleanup.
  * Used to track DOM elements for scroll synchronization with map interactions.
  */
 
-import type { Action } from "svelte/action";
+import type { Attachment } from "svelte/attachments";
 
 /**
  * Creates a ref management system for timeline items.
- * Returns an action that can be used with Svelte's `use:` directive.
+ * Returns a factory that makes the attachment of one item.
  *
- * @returns Object with action and ref map
+ * @returns Object with attachment factory and ref map
  *
  * @example
  * ```svelte
@@ -23,7 +23,7 @@ import type { Action } from "svelte/action";
  *   }
  * </script>
  *
- * <div use:bindTimelineItemRef={'segment-1'}>
+ * <div {@attach bindTimelineItemRef('segment-1')}>
  *   Track item content
  * </div>
  * ```
@@ -32,22 +32,13 @@ export function createTimelineRefs() {
   // Using built-in Map, not maplibre Map
   const timelineItemRefs = new Map<string, HTMLElement>();
 
-  /**
-   * Svelte action to bind an element to the ref map.
-   * Automatically cleans up on element destruction.
-   */
-  const bindTimelineItemRef: Action<HTMLElement, string> = (
-    node: HTMLElement,
-    segmentId: string,
-  ) => {
-    timelineItemRefs.set(segmentId, node);
-
-    return {
-      destroy() {
-        timelineItemRefs.delete(segmentId);
-      },
+  /** Keeps the element in the ref map for as long as it is mounted. */
+  const bindTimelineItemRef =
+    (segmentId: string): Attachment<HTMLElement> =>
+    (node) => {
+      timelineItemRefs.set(segmentId, node);
+      return () => timelineItemRefs.delete(segmentId);
     };
-  };
 
   return {
     bindTimelineItemRef,

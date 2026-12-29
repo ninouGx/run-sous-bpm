@@ -1,5 +1,5 @@
 import { redirect } from "@sveltejs/kit";
-import { authService } from "$lib/features/auth/auth.service";
+import { authService } from "#lib/features/auth/auth.service.ts";
 import type { LayoutLoad } from "./$types";
 
 export const ssr = false; // Force CSR pour le dashboard

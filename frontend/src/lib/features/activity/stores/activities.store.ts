@@ -1,5 +1,5 @@
 import { writable, derived } from "svelte/store";
-import type { StravaActivity } from "$lib/shared/api/types";
+import type { StravaActivity } from "#lib/shared/api/types.ts";
 import { activitiesService } from "../activity.service";
 
 interface ActivitiesState {

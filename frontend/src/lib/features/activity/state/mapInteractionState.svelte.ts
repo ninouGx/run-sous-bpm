@@ -5,7 +5,6 @@
  */
 
 import type { MapGeoJSONFeature } from "maplibre-gl";
-import type { MusicSegment } from "$lib/shared/api/types";
 
 /**
  * Tooltip data structure for displaying track information.

@@ -1,16 +1,16 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
-  import { authService } from "$lib/features/auth/auth.service";
-  import { Button } from "$lib/components/ui/button";
+  import { authService } from "#lib/features/auth/auth.service.ts";
+  import { Button } from "#lib/components/ui/button/index.ts";
   import {
     Card,
     CardContent,
     CardDescription,
     CardHeader,
     CardTitle,
-  } from "$lib/components/ui/card";
-  import { Input } from "$lib/components/ui/input";
-  import { Label } from "$lib/components/ui/label";
+  } from "#lib/components/ui/card/index.ts";
+  import { Input } from "#lib/components/ui/input/index.ts";
+  import { Label } from "#lib/components/ui/label/index.ts";
 
   let email = $state("");
   let password = $state("");
@@ -23,12 +23,12 @@
     error = "";
 
     if (!email) {
-      validationErrors.email = 'Email is required';
+      validationErrors.email = "Email is required";
     }
     if (!password) {
-      validationErrors.password = 'Password is required';
+      validationErrors.password = "Password is required";
     } else if (password.length < 8) {
-      validationErrors.password = 'Password must be at least 8 characters';
+      validationErrors.password = "Password must be at least 8 characters";
     }
 
     if (Object.keys(validationErrors).length > 0) {
@@ -51,12 +51,18 @@
 <Card>
   <CardHeader class="space-y-1">
     <CardTitle class="text-2xl font-bold">Login</CardTitle>
-    <CardDescription
-      >Enter your credentials to access your account</CardDescription
-    >
+    <CardDescription>
+      Enter your credentials to access your account
+    </CardDescription>
   </CardHeader>
   <CardContent>
-    <form onsubmit={(e) => { e.preventDefault(); handleSubmit(); }} class="space-y-4">
+    <form
+      onsubmit={(e) => {
+        e.preventDefault();
+        handleSubmit();
+      }}
+      class="space-y-4"
+    >
       <div class="space-y-2">
         <Label for="email">Email</Label>
         <Input
@@ -97,9 +103,9 @@
 
       <p class="text-sm text-center text-muted-foreground">
         Don't have an account?
-        <a href="/auth/register" class="text-primary hover:underline"
-          >Register</a
-        >
+        <a href="/auth/register" class="text-primary hover:underline">
+          Register
+        </a>
       </p>
     </form>
   </CardContent>

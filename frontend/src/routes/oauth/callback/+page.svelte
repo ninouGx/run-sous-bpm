@@ -17,8 +17,7 @@
       sendMessageToParent("success", urlProvider);
     } else if (urlStatus === "error") {
       status = "error";
-      errorMessage =
-        urlError || "An error occurred during OAuth connection";
+      errorMessage = urlError || "An error occurred during OAuth connection";
       sendMessageToParent("error", urlProvider || "unknown", errorMessage);
     } else {
       status = "error";
@@ -36,11 +35,11 @@
   function sendMessageToParent(
     messageStatus: "success" | "error",
     messageProvider: string,
-    error?: string
+    error?: string,
   ) {
     if (!window.opener) {
       console.warn(
-        "OAuth callback: window.opener is null, cannot send message to parent"
+        "OAuth callback: window.opener is null, cannot send message to parent",
       );
       return;
     }
@@ -69,9 +68,7 @@
         <div
           class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"
         ></div>
-        <h2 class="text-xl font-semibold text-gray-800">
-          Processing...
-        </h2>
+        <h2 class="text-xl font-semibold text-gray-800">Processing...</h2>
       </div>
     {:else if status === "success"}
       <div class="text-center">
@@ -96,8 +93,8 @@
           Successfully connected!
         </h2>
         <p class="text-gray-600 mb-4">
-          Your <span class="font-semibold capitalize">{provider}</span> account
-          has been successfully connected.
+          Your <span class="font-semibold capitalize">{provider}</span> account has
+          been successfully connected.
         </p>
         <p class="text-sm text-gray-500">
           This window will close automatically...
@@ -122,9 +119,7 @@
             ></path>
           </svg>
         </div>
-        <h2 class="text-2xl font-bold text-gray-800 mb-2">
-          Connection failed
-        </h2>
+        <h2 class="text-2xl font-bold text-gray-800 mb-2">Connection failed</h2>
         <p class="text-gray-600 mb-4">{errorMessage}</p>
         <p class="text-sm text-gray-500">You can close this window.</p>
       </div>

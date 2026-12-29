@@ -4,16 +4,16 @@
     MusicSegment,
     StravaActivity,
     TrackWithTimestamp,
-  } from "$lib/shared/api/types";
-  import { Card, CardContent } from "$lib/components/ui/card";
-  import { Separator } from "$lib/components/ui/separator";
+  } from "#lib/shared/api/types.ts";
+  import { Card, CardContent } from "#lib/components/ui/card/index.ts";
+  import { Separator } from "#lib/components/ui/separator/index.ts";
   import {
     formatDistance,
     formatDuration,
     formatActivityDate,
   } from "../utils/activity-formatters";
   import { ChevronDown, ChevronUp } from "@lucide/svelte";
-  import type { Map } from "maplibre-gl";
+  import type { LngLat, Map } from "maplibre-gl";
   import MapTooltip from "./MapTooltip.svelte";
   import type { MapGeoJSONFeature } from "maplibre-gl";
   import {
@@ -76,7 +76,7 @@
           trackName: segment.track.track_name,
           artistName: segment.track.artist_name,
           x: containerWidth / 2,
-          y: 60,
+          y: 84,
         };
       }
     }
@@ -102,8 +102,8 @@
   let sortedMusics = $derived(
     [...musics].sort(
       (a, b) =>
-        new Date(a.played_at).getTime() - new Date(b.played_at).getTime()
-    )
+        new Date(a.played_at).getTime() - new Date(b.played_at).getTime(),
+    ),
   );
 
   // Lazy load MapLibre components when expanded
@@ -162,15 +162,19 @@
           [bounds.minLng, bounds.minLat],
           [bounds.maxLng, bounds.maxLat],
         ],
-        { padding: 50 }
+        { padding: 50 },
       );
     }
   }
 </script>
 
-<Card class="hover:shadow-md transition-shadow">
+<Card class="gap-0 py-0 transition-shadow hover:shadow-md">
   <!-- Collapsed Header (always visible) -->
-  <button onclick={onToggle} class="w-full text-left">
+  <button
+    onclick={onToggle}
+    aria-expanded={isExpanded}
+    class="focus-visible:ring-ring w-full cursor-pointer rounded-xl text-left focus-visible:ring-2 focus-visible:outline-none"
+  >
     <CardContent class="py-4">
       <div class="flex items-center justify-between">
         <div class="flex-1">
@@ -179,7 +183,7 @@
           </div>
           <p class="text-sm text-muted-foreground">
             {formatActivityDate(activity.start_time)} • {formatDistance(
-              activity.distance
+              activity.distance,
             )} • {formatDuration(activity.moving_time)} • {activity.type}
           </p>
         </div>
@@ -198,7 +202,7 @@
   <!-- Expanded Content (only visible when expanded) -->
   {#if isExpanded}
     <Separator />
-    <CardContent class="pt-4 pb-6">
+    <CardContent class="py-6">
       <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
         <!-- Left: Map Placeholder (60% width = 3/5) -->
         <div class="md:col-span-3">
@@ -214,12 +218,14 @@
               </div>
             {:else if activityStream.length > 0}
               {#if lifecycle.componentsLoaded && lifecycle.MapLibre}
-                {@const MapLibre = lifecycle.MapLibre}
-                {@const NavigationControl = lifecycle.NavigationControl}
-                {@const ScaleControl = lifecycle.ScaleControl}
-                {@const GeoJSONSource = lifecycle.GeoJSONSource}
-                {@const LineLayer = lifecycle.LineLayer}
-                {@const FeatureState = lifecycle.FeatureState}
+                {const MapLibre = $derived(lifecycle.MapLibre)}
+                {const NavigationControl = $derived(
+                  lifecycle.NavigationControl,
+                )}
+                {const ScaleControl = $derived(lifecycle.ScaleControl)}
+                {const GeoJSONSource = $derived(lifecycle.GeoJSONSource)}
+                {const LineLayer = $derived(lifecycle.LineLayer)}
+                {const FeatureState = $derived(lifecycle.FeatureState)}
 
                 <MapLibre
                   class="h-[55vh] min-h-[300px] w-full"
@@ -228,11 +234,14 @@
                   minZoom={8}
                   maxZoom={18}
                   fadeDuration={0}
-                  preserveDrawingBuffer={false}
+                  autoloadGlobalCss={false}
                   onload={handleLoad}
-                  onclick={(e: { features?: MapGeoJSONFeature[] }) => {
+                  onclick={(e) => {
                     // Deselect when clicking empty map space
-                    if (!e.features || e.features.length === 0) {
+                    const onRoute = e.target.queryRenderedFeatures(e.point, {
+                      layers: ["route-hit-target"],
+                    });
+                    if (onRoute.length === 0) {
                       interactionState.selectedSegmentId = null;
                     }
                   }}
@@ -254,7 +263,7 @@
                       <LineLayer
                         id="route-hit-target"
                         onclick={(e: {
-                          lngLat: any;
+                          lngLat: LngLat;
                           point: { x: number; y: number };
                           features?: MapGeoJSONFeature[];
                         }) => {
@@ -270,7 +279,7 @@
                           }
                         }}
                         onmousemove={(e: {
-                          lngLat: any;
+                          lngLat: LngLat;
                           point: { x: number; y: number };
                           features?: MapGeoJSONFeature[];
                         }) => {
@@ -314,7 +323,6 @@
                       <!-- Glow layer for hover and selected effect -->
                       <LineLayer
                         id="route-glow"
-                        beforeId="route-line"
                         paint={{
                           "line-color": ["get", "color"],
                           "line-width": [

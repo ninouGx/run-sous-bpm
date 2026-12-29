@@ -2,7 +2,7 @@ FROM node:22-alpine AS builder
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN npm install --prefer-offline
+RUN npm ci
 
 COPY . .
 ARG VITE_API_URL=""
@@ -20,4 +20,5 @@ COPY --from=builder /app/package.json ./
 
 ENV PORT=3001
 EXPOSE 3001
+USER node
 CMD ["node", "build"]

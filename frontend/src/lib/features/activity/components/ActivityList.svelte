@@ -5,13 +5,12 @@
     StravaActivity,
     ActivityMusicResponse,
     MusicSegment,
-  } from "$lib/shared/api/types";
+  } from "#lib/shared/api/types.ts";
   import ActivityCard from "./ActivityCard.svelte";
-  import { Button } from "$lib/components/ui/button";
-  import { Skeleton } from "$lib/components/ui/skeleton";
+  import { Button } from "#lib/components/ui/button/index.ts";
+  import { Skeleton } from "#lib/components/ui/skeleton/index.ts";
   import { activityMusicService } from "../activity-music.service";
   import { toast } from "svelte-sonner";
-  import { activitiesService } from "$lib/features/activity/activity.service";
 
   interface Props {
     activities: StravaActivity[];
@@ -27,7 +26,7 @@
 
   // Store full music segment data from new API
   let musicSegmentsByActivity = $state<Record<string, ActivityMusicResponse>>(
-    {}
+    {},
   );
   let isLoadingMusicForActivity = $state<string | null>(null);
 
@@ -49,7 +48,7 @@
   // Flatten all GPS points from segments into a single ActivityStream array
   function flattenSegmentPointsToStream(
     activityId: string,
-    segments: MusicSegment[]
+    segments: MusicSegment[],
   ): ActivityStream {
     const allPoints: ActivityStreamPoint[] = [];
 
@@ -108,7 +107,7 @@
 
           activityStreamsCache[activityId] = flattenSegmentPointsToStream(
             activityId,
-            response.segments
+            response.segments,
           );
 
           console.log("Activity music segments loaded:", {
@@ -118,7 +117,7 @@
             gps_points: activityStreamsCache[activityId].length,
             stats: response.stats,
           });
-        } catch (error: unknown) {
+        } catch {
           toast.error("Failed to load music data for this activity");
           // Set empty response to prevent retrying
           musicSegmentsByActivity[activityId] = {
@@ -166,7 +165,7 @@
   <!-- Loading state -->
   {#if isLoading && activities.length === 0}
     <div class="space-y-4">
-      {#each Array(5) as _}
+      {#each { length: 5 }, i (i)}
         <Skeleton class="h-24" />
       {/each}
     </div>
@@ -191,7 +190,7 @@
           isLoadingActivityStream={isLoadingMusicForActivity === activity.id}
           musics={musicSegmentsByActivity[activity.id]
             ? extractTracksFromSegments(
-                musicSegmentsByActivity[activity.id].segments
+                musicSegmentsByActivity[activity.id].segments,
               )
             : []}
           segments={musicSegmentsByActivity[activity.id]?.segments ?? []}

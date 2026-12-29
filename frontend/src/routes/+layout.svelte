@@ -1,14 +1,14 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
-	import '../app.css';
+  import type { Snippet } from "svelte";
+  import "../app.css";
 
-	interface Props {
-		children: Snippet;
-	}
+  interface Props {
+    children: Snippet;
+  }
 
-	let { children }: Props = $props();
+  let { children }: Props = $props();
 </script>
 
 <main>
-	{@render children()}
+  {@render children()}
 </main>

@@ -1,24 +1,21 @@
 <script lang="ts">
-  import type { TrackWithTimestamp } from "$lib/shared/api/types";
-  import type { Action } from "svelte/action";
+  import type { TrackWithTimestamp } from "#lib/shared/api/types.ts";
+  import type { Attachment } from "svelte/attachments";
   import { formatTime } from "../../utils/activity-formatters";
-  import type { Snippet } from "svelte";
 
   interface Props {
     track: TrackWithTimestamp;
-    segmentIndex: number;
     segmentId: string;
     color: string;
     isHovered: boolean;
     isSelected: boolean;
     onSelect: (segmentId: string) => void;
     onHover: (segmentId: string | null) => void;
-    bindRef?: Action<HTMLElement, string>;
+    bindRef?: Attachment<HTMLElement>;
   }
 
   let {
     track,
-    segmentIndex,
     segmentId,
     color,
     isHovered,
@@ -78,37 +75,19 @@
   </p>
 {/snippet}
 
-{#if bindRef}
-  <div
-    class="flex items-start gap-3 rounded-md px-3 py-2 transition-colors cursor-pointer
-           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring
-           {isHovered || isSelected ? 'bg-accent' : 'hover:bg-accent/50'}"
-    role="button"
-    tabindex="0"
-    use:bindRef={segmentId}
-    onclick={handleClick}
-    onmouseenter={() => onHover(segmentId)}
-    onmouseleave={() => onHover(null)}
-    onfocus={() => onHover(segmentId)}
-    onblur={() => onHover(null)}
-    onkeydown={handleKeydown}
-  >
-    {@render itemContent()}
-  </div>
-{:else}
-  <div
-    class="flex items-start gap-3 rounded-md px-3 py-2 transition-colors cursor-pointer
-           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring
-           {isHovered || isSelected ? 'bg-accent' : 'hover:bg-accent/50'}"
-    role="button"
-    tabindex="0"
-    onclick={handleClick}
-    onmouseenter={() => onHover(segmentId)}
-    onmouseleave={() => onHover(null)}
-    onfocus={() => onHover(segmentId)}
-    onblur={() => onHover(null)}
-    onkeydown={handleKeydown}
-  >
-    {@render itemContent()}
-  </div>
-{/if}
+<div
+  class="flex items-start gap-3 rounded-md px-3 py-2 transition-colors cursor-pointer
+         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring
+         {isHovered || isSelected ? 'bg-accent' : 'hover:bg-accent/50'}"
+  role="button"
+  tabindex="0"
+  {@attach bindRef}
+  onclick={handleClick}
+  onmouseenter={() => onHover(segmentId)}
+  onmouseleave={() => onHover(null)}
+  onfocus={() => onHover(segmentId)}
+  onblur={() => onHover(null)}
+  onkeydown={handleKeydown}
+>
+  {@render itemContent()}
+</div>

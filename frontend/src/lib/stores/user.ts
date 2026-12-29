@@ -1,5 +1,5 @@
 import { writable } from "svelte/store";
-import type { User } from "$lib/shared/api/types";
+import type { User } from "#lib/shared/api/types.ts";
 
 interface UserState {
   user: User | null;
