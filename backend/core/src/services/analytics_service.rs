@@ -95,15 +95,14 @@ pub struct SimplificationStats {
 ///
 /// # Returns
 ///
-/// A tuple of (segments, stats) containing GPS-segmented music data and simplification statistics
+/// The GPS segments, the simplification statistics, and whether the listens could be read.
+/// A failed Last.fm request does not hide the route: it comes back as one segment without music.
 ///
 /// # Errors
 ///
 /// Returns an error if:
 /// - Activity is not found in the database
 /// - User is not found in the database
-/// - User does not have a Last.fm username configured
-/// - Last.fm API request fails
 /// - Database query fails
 /// - GPS simplification fails
 pub async fn get_activity_music(
@@ -112,7 +111,7 @@ pub async fn get_activity_music(
     activity_id: Uuid,
     simplify: bool,
     tolerance: Option<f64>,
-) -> Result<(Vec<Segment>, SimplificationStats), Box<dyn std::error::Error>> {
+) -> Result<(Vec<Segment>, SimplificationStats, bool), Box<dyn std::error::Error>> {
     let activity = get_activity_by_id(db, activity_id)
         .await?
         .ok_or("Activity not found")?;
@@ -127,22 +126,26 @@ pub async fn get_activity_music(
 
     let listens = get_listens_by_user_time_range(db, user_id, wide_start_time, end_time).await?;
 
+    let mut music_available = true;
+
     if listens.is_empty() {
         // Fetch user to get Last.fm username
         let user = get_user_by_id(db, user_id).await?.ok_or("User not found")?;
 
-        let lastfm_username = user
-            .lastfm_username
-            .ok_or("User does not have a Last.fm username configured")?;
-
-        sync_lastfm_for_time_range(
-            user_id,
-            &lastfm_username,
-            wide_start_time.timestamp(),
-            end_time.timestamp(),
-            db,
-        )
-        .await?;
+        if let Some(lastfm_username) = user.lastfm_username {
+            if let Err(error) = sync_lastfm_for_time_range(
+                user_id,
+                &lastfm_username,
+                wide_start_time.timestamp(),
+                end_time.timestamp(),
+                db,
+            )
+            .await
+            {
+                tracing::warn!(%activity_id, %error, "Last.fm listens unavailable, returning the route alone");
+                music_available = false;
+            }
+        }
     }
 
     // Retrieve Activity Streams
@@ -181,7 +184,7 @@ pub async fn get_activity_music(
 
     let stats = calculate_stats(&segments, original_gps_points);
 
-    Ok((segments, stats))
+    Ok((segments, stats, music_available))
 }
 
 fn build_activity_segments(

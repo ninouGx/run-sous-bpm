@@ -63,7 +63,7 @@ pub async fn get_activity_music(
     )
     .await
     {
-        Ok((segments, simplification_stats)) => {
+        Ok((segments, simplification_stats, music_available)) => {
             // Convert service layer Segment to API SegmentResponse
             let segment_responses: Vec<SegmentResponse> = segments
                 .into_iter()
@@ -108,6 +108,7 @@ pub async fn get_activity_music(
             let response = ActivityMusicResponse {
                 activity_id,
                 has_gps,
+                music_available,
                 segments: segment_responses,
                 stats: SimplificationStats {
                     total_segments: simplification_stats.total_segments,

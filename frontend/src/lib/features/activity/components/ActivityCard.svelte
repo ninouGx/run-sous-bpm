@@ -34,6 +34,7 @@
     isLoadingActivityStream?: boolean;
     musics: TrackWithTimestamp[];
     segments: MusicSegment[];
+    isMusicAvailable?: boolean;
     isLoadingMusic?: boolean;
     isExpanded?: boolean;
     onToggle?: () => void;
@@ -45,6 +46,7 @@
     isLoadingActivityStream = false,
     segments,
     musics = extractTracksFromSegments(segments),
+    isMusicAvailable = true,
     isLoadingMusic = false,
     isExpanded = false,
     onToggle,
@@ -456,6 +458,7 @@
           <MusicTimeline
             tracks={sortedMusics}
             {segments}
+            isAvailable={isMusicAvailable}
             isLoading={isLoadingMusic}
             {interactionState}
             {bindTimelineItemRef}

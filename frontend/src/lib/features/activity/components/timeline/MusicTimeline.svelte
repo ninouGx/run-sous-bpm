@@ -12,6 +12,7 @@
   interface Props {
     tracks: TrackWithTimestamp[];
     segments: MusicSegment[];
+    isAvailable: boolean;
     isLoading: boolean;
     interactionState: MapInteractionState;
     bindTimelineItemRef?: (segmentId: string) => Attachment<HTMLElement>;
@@ -20,6 +21,7 @@
   let {
     tracks,
     segments,
+    isAvailable,
     isLoading,
     interactionState,
     bindTimelineItemRef,
@@ -38,9 +40,13 @@
   >
     {#if isLoading}
       <p class="text-sm text-muted-foreground">Loading music...</p>
+    {:else if !isAvailable}
+      <p class="text-sm text-muted-foreground">
+        Last.fm did not return your songs. Open this activity again later.
+      </p>
     {:else if tracks.length === 0}
       <p class="text-sm text-muted-foreground">
-        No music data available for this activity.
+        No songs found for this activity.
       </p>
     {:else}
       {#each tracks as track (track.played_at)}

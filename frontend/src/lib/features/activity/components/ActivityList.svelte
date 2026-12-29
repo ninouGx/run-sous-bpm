@@ -118,11 +118,12 @@
             stats: response.stats,
           });
         } catch {
-          toast.error("Failed to load music data for this activity");
+          toast.error("Failed to load this activity");
           // Set empty response to prevent retrying
           musicSegmentsByActivity[activityId] = {
             activity_id: activityId,
             has_gps: false,
+            music_available: false,
             segments: [],
             stats: {
               total_segments: 0,
@@ -194,6 +195,8 @@
               )
             : []}
           segments={musicSegmentsByActivity[activity.id]?.segments ?? []}
+          isMusicAvailable={musicSegmentsByActivity[activity.id]
+            ?.music_available ?? true}
           isLoadingMusic={isLoadingMusicForActivity === activity.id}
           isExpanded={expandedActivityId === activity.id}
           onToggle={() => handleToggle(activity)}

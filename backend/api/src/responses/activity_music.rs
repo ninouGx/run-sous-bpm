@@ -7,6 +7,8 @@ use serde::{Deserialize, Serialize};
 pub struct ActivityMusicResponse {
     pub activity_id: Uuid,
     pub has_gps: bool,
+    /// False when Last.fm refused or failed, so an empty list does not mean silence
+    pub music_available: bool,
     pub segments: Vec<SegmentResponse>,
     pub stats: SimplificationStats,
 }

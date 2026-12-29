@@ -99,6 +99,7 @@ export interface SimplificationStats {
 export interface ActivityMusicResponse {
   activity_id: string;
   has_gps: boolean;
+  music_available: boolean;
   segments: MusicSegment[];
   stats: SimplificationStats;
 }
