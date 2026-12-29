@@ -59,24 +59,24 @@
   }
 </script>
 
-<div
-  class="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100"
->
-  <div class="bg-white rounded-lg shadow-lg p-8 max-w-md w-full mx-4">
+<div class="min-h-screen flex items-center justify-center bg-background">
+  <div
+    class="bg-card text-card-foreground rounded-xl border shadow-sm p-8 max-w-md w-full mx-4"
+  >
     {#if status === "loading"}
       <div class="text-center">
         <div
-          class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"
+          class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"
         ></div>
-        <h2 class="text-xl font-semibold text-gray-800">Processing...</h2>
+        <h2 class="text-xl font-semibold">Processing...</h2>
       </div>
     {:else if status === "success"}
       <div class="text-center">
         <div
-          class="bg-green-100 rounded-full p-3 w-16 h-16 mx-auto mb-4 flex items-center justify-center"
+          class="bg-secondary rounded-full p-3 w-16 h-16 mx-auto mb-4 flex items-center justify-center"
         >
           <svg
-            class="w-10 h-10 text-green-600"
+            class="w-10 h-10 text-foreground"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -89,24 +89,22 @@
             ></path>
           </svg>
         </div>
-        <h2 class="text-2xl font-bold text-gray-800 mb-2">
-          Successfully connected!
-        </h2>
-        <p class="text-gray-600 mb-4">
+        <h2 class="text-2xl font-bold mb-2">Successfully connected!</h2>
+        <p class="text-muted-foreground mb-4">
           Your <span class="font-semibold capitalize">{provider}</span> account has
           been successfully connected.
         </p>
-        <p class="text-sm text-gray-500">
+        <p class="text-sm text-muted-foreground">
           This window will close automatically...
         </p>
       </div>
     {:else}
       <div class="text-center">
         <div
-          class="bg-red-100 rounded-full p-3 w-16 h-16 mx-auto mb-4 flex items-center justify-center"
+          class="bg-secondary rounded-full p-3 w-16 h-16 mx-auto mb-4 flex items-center justify-center"
         >
           <svg
-            class="w-10 h-10 text-red-600"
+            class="w-10 h-10 text-destructive"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -119,9 +117,9 @@
             ></path>
           </svg>
         </div>
-        <h2 class="text-2xl font-bold text-gray-800 mb-2">Connection failed</h2>
-        <p class="text-gray-600 mb-4">{errorMessage}</p>
-        <p class="text-sm text-gray-500">You can close this window.</p>
+        <h2 class="text-2xl font-bold mb-2">Connection failed</h2>
+        <p class="text-muted-foreground mb-4">{errorMessage}</p>
+        <p class="text-sm text-muted-foreground">You can close this window.</p>
       </div>
     {/if}
   </div>
