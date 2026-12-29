@@ -1,5 +1,5 @@
 use crate::{
-    auth::verify_password,
+    auth::{password::verify_against_dummy, verify_password},
     database::{entities::user, user::Entity},
 };
 use axum_login::{AuthnBackend, UserId};
@@ -51,6 +51,7 @@ impl AuthnBackend for AuthBackend {
                 Ok(false) | Err(_) => Ok(None),
             }
         } else {
+            verify_against_dummy(&creds.password);
             Ok(None)
         }
     }

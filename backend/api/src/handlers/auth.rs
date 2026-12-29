@@ -9,6 +9,7 @@ use run_sous_bpm_core::{
     services::is_oauth_provider_connected,
 };
 use serde_json::{json, Value};
+use tracing::error;
 use validator::Validate;
 
 use crate::AppState;
@@ -27,52 +28,39 @@ pub async fn register_user(
         );
     }
 
-    // Check if email already exists — return generic response to prevent email enumeration
+    // Hash before the lookup, and answer the same body in both cases, so that neither the
+    // response time nor its content tells whether the email already has an account.
+    let Ok(hash) = hash_password(&payload.password) else {
+        return internal_error("Password hashing failed");
+    };
+    let submitted = (
+        StatusCode::CREATED,
+        Json(json!({ "message": "Registration submitted" })),
+    );
+
     match get_user_by_email(&state.db_connection, payload.email.clone()).await {
-        Ok(Some(_)) => {
-            return (
-                StatusCode::CREATED,
-                Json(json!({
-                    "message": "Registration submitted"
-                })),
-            );
-        }
+        Ok(Some(_)) => return submitted,
         Ok(None) => {}
         Err(e) => {
-            return (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                Json(json!({
-                    "error": "Database error",
-                    "message": e.to_string()
-                })),
-            );
+            error!(error = %e, "Email lookup failed during registration");
+            return internal_error("Registration failed");
         }
     }
 
-    let Ok(hash) = hash_password(&payload.password) else {
-        return (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({
-                "error": "Password hashing failed"
-            })),
-        );
-    };
     match create_user(&state.db_connection, payload.email, hash).await {
-        Ok(user) => (
-            StatusCode::CREATED,
-            Json(json!({
-                "id": user.id,
-                "email": user.email,
-            })),
-        ),
-        Err(e) => (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({
-                "error": "User creation failed",
-                "message": e.to_string()
-            })),
-        ),
+        Ok(_) => submitted,
+        Err(e) => {
+            error!(error = %e, "User creation failed");
+            internal_error("Registration failed")
+        }
     }
+}
+
+fn internal_error(error: &str) -> (StatusCode, Json<Value>) {
+    (
+        StatusCode::INTERNAL_SERVER_ERROR,
+        Json(json!({ "error": error })),
+    )
 }
 
 pub async fn login_user(
