@@ -25,7 +25,7 @@ impl OAuthSessionManager {
     #[must_use]
     pub fn new() -> Self {
         let cache = Cache::builder()
-            .time_to_live(Duration::from_secs(600)) // 10 minutes TTL
+            .time_to_live(Duration::from_mins(10))
             .max_capacity(1000) // Max 1000 sessions
             .build();
 

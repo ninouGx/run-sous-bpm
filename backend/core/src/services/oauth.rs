@@ -27,6 +27,8 @@ type ConfiguredClient = oauth2::Client<
 
 pub struct AuthorizationData {
     pub auth_url: String,
+    /// Anti-forgery value the provider sends back to the callback
+    pub state: String,
 }
 
 fn build_oauth_client(client_info: &ClientInfo) -> ConfiguredClient {
@@ -43,7 +45,7 @@ pub fn start_oauth_flow(
     provider: OAuthProvider,
     session_store: &OAuthSessionManager,
     user_id: uuid::Uuid,
-) -> String {
+) -> AuthorizationData {
     let client_info = ClientInfo::from_provider(provider);
     let client = build_oauth_client(&client_info);
 
@@ -64,7 +66,10 @@ pub fn start_oauth_flow(
         user_id,
     };
     session_store.store(csrf_token.secret().clone(), state);
-    auth_url.to_string()
+    AuthorizationData {
+        auth_url: auth_url.to_string(),
+        state: csrf_token.into_secret(),
+    }
 }
 
 /// Handles OAuth callback by exchanging authorization code for access token
@@ -89,10 +94,8 @@ pub async fn handle_oauth_callback(
     db_connection: &DatabaseConnection,
     encryption: &EncryptionService,
 ) -> Result<(BasicTokenResponse, OAuthProvider), Box<dyn std::error::Error>> {
-    info!(
-        "Handling OAuth callback with code: {}, state: {}",
-        code, state
-    );
+    // The code and the state are credentials, so they never reach the log.
+    info!("Handling OAuth callback");
     let Some(session_state) = session_store.consume(&state) else {
         tracing::error!("Invalid or expired CSRF token");
         return Err("Invalid or expired CSRF token".into());

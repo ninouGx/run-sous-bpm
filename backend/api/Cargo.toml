@@ -24,4 +24,3 @@ tower-sessions = { workspace = true }
 tower-sessions-redis-store = { workspace = true }
 tower_governor = { workspace = true }
 validator = { workspace = true, features = ["derive"] }
-urlencoding = { workspace = true }

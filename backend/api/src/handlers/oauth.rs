@@ -2,8 +2,11 @@ use std::sync::Arc;
 
 use axum::{
     extract::{Path, Query, State},
-    http::StatusCode,
-    response::{Json, Redirect},
+    http::{
+        header::{COOKIE, SET_COOKIE},
+        HeaderMap, StatusCode,
+    },
+    response::{AppendHeaders, IntoResponse, Json, Redirect, Response},
 };
 use axum_login::AuthSession;
 use run_sous_bpm_core::{
@@ -12,15 +15,40 @@ use run_sous_bpm_core::{
     services::{handle_oauth_callback, oauth::start_oauth_flow},
 };
 use serde_json::{json, Value};
-use tracing::info;
+use tracing::{info, warn};
 
 use crate::AppState;
+
+/// Ties an OAuth attempt to the browser that started it
+///
+/// The session cookie is `SameSite=Strict`, so it is absent when the provider redirects back.
+/// Without this `Lax` cookie, a victim who opens someone else's authorization link would
+/// connect their provider account to that person's profile.
+const STATE_COOKIE: &str = "run_sous_bpm_oauth_state";
+
+fn state_cookie(value: &str, max_age_seconds: u32) -> String {
+    let secure = std::env::var("COOKIE_SECURE").is_ok_and(|v| v.eq_ignore_ascii_case("true"));
+    let secure = if secure { "; Secure" } else { "" };
+    format!(
+        "{STATE_COOKIE}={value}; Path=/api; Max-Age={max_age_seconds}; HttpOnly; SameSite=Lax{secure}"
+    )
+}
+
+fn started_in_this_browser(headers: &HeaderMap, state: &str) -> bool {
+    headers
+        .get_all(COOKIE)
+        .iter()
+        .filter_map(|header| header.to_str().ok())
+        .flat_map(|header| header.split(';'))
+        .filter_map(|cookie| cookie.trim().split_once('='))
+        .any(|(name, value)| name == STATE_COOKIE && !value.is_empty() && value == state)
+}
 
 pub async fn oauth_callback(
     Path(provider): Path<String>,
     State(app_state): State<Arc<AppState>>,
     auth_session: AuthSession<AuthBackend>,
-) -> (StatusCode, Json<Value>) {
+) -> Response {
     let Some(user) = auth_session.user else {
         return (
             StatusCode::UNAUTHORIZED,
@@ -28,18 +56,20 @@ pub async fn oauth_callback(
                 "error": "Unauthorized",
                 "message": "You must be logged in to connect OAuth providers"
             })),
-        );
+        )
+            .into_response();
     };
 
     match provider.parse::<OAuthProvider>() {
         Ok(provider) => {
-            let auth_url = start_oauth_flow(provider, &app_state.oauth_session_store, user.id);
+            let flow = start_oauth_flow(provider, &app_state.oauth_session_store, user.id);
             (
-                StatusCode::OK,
+                AppendHeaders([(SET_COOKIE, state_cookie(&flow.state, 600))]),
                 Json(json!({
-                    "auth_url": auth_url,
+                    "auth_url": flow.auth_url,
                 })),
             )
+                .into_response()
         }
         Err(_) => (
             StatusCode::BAD_REQUEST,
@@ -47,7 +77,8 @@ pub async fn oauth_callback(
                 "error": "Invalid provider",
                 "message": format!("Provider '{}' is not supported", provider)
             })),
-        ),
+        )
+            .into_response(),
     }
 }
 
@@ -59,14 +90,27 @@ pub struct OAuthCallbackParams {
 
 pub async fn oauth_process_callback(
     State(app_state): State<AppState>,
-    params: Query<OAuthCallbackParams>,
-) -> Redirect {
+    headers: HeaderMap,
+    Query(OAuthCallbackParams { code, state }): Query<OAuthCallbackParams>,
+) -> Response {
     let frontend_url = std::env::var("FRONTEND_URL").expect("FRONTEND_URL must be set");
+    let finish = |query: &str| {
+        (
+            AppendHeaders([(SET_COOKIE, state_cookie("", 0))]),
+            Redirect::to(&format!("{frontend_url}/oauth/callback?{query}")),
+        )
+            .into_response()
+    };
+    let failed = "status=error&error=The%20account%20was%20not%20connected.%20Start%20again%20from%20the%20dashboard.";
 
-    let (code, state) = (params.code.clone(), params.state.clone());
+    if !started_in_this_browser(&headers, &state) {
+        warn!("OAuth callback refused: this browser did not start the attempt");
+        return finish(failed);
+    }
+
     match handle_oauth_callback(
-        code.clone(),
-        state.clone(),
+        code,
+        state,
         &app_state.oauth_session_store,
         &app_state.db_connection,
         &app_state.encryption_service,
@@ -75,20 +119,12 @@ pub async fn oauth_process_callback(
     {
         Ok((_token_response, provider)) => {
             let provider_str = provider.to_string().to_lowercase();
-            let redirect_url =
-                format!("{frontend_url}/oauth/callback?status=success&provider={provider_str}");
-            info!(
-                "OAuth callback successful for provider: {provider_str}, redirecting to {redirect_url}"
-            );
-            Redirect::to(&redirect_url)
+            info!(provider = %provider_str, "OAuth callback successful");
+            finish(&format!("status=success&provider={provider_str}"))
         }
         Err(e) => {
-            let error_string = e.to_string();
-            let error_message = urlencoding::encode(&error_string);
-            let redirect_url =
-                format!("{frontend_url}/oauth/callback?status=error&error={error_message}");
-            info!("OAuth callback failed: {error_string}, redirecting to {redirect_url}");
-            Redirect::to(&redirect_url)
+            warn!(error = %e, "OAuth callback failed");
+            finish(failed)
         }
     }
 }
@@ -141,5 +177,27 @@ pub async fn remove_oauth_provider(
                 "message": format!("Provider '{}' is not supported", provider)
             })),
         ),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn headers(cookie: &'static str) -> HeaderMap {
+        HeaderMap::from_iter([(COOKIE, cookie.parse().unwrap())])
+    }
+
+    #[test]
+    fn accepts_only_the_browser_that_started_the_attempt() {
+        let cookie = "theme=dark; run_sous_bpm_oauth_state=abc";
+
+        assert!(started_in_this_browser(&headers(cookie), "abc"));
+        assert!(!started_in_this_browser(&headers(cookie), "other"));
+        assert!(!started_in_this_browser(&HeaderMap::new(), "abc"));
+        assert!(!started_in_this_browser(
+            &headers("run_sous_bpm_oauth_state="),
+            ""
+        ));
     }
 }
