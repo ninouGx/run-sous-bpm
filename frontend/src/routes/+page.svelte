@@ -1,5 +1,8 @@
 <script lang="ts">
   import { Button } from "#lib/components/ui/button/index.ts";
+  import AuthDialog from "#lib/features/auth/AuthDialog.svelte";
+  import { authHref } from "#lib/features/auth/auth-dialog.ts";
+  import { userStore } from "#lib/stores/user.ts";
   import RunDemo from "#lib/features/home/RunDemo.svelte";
   import {
     clockAt,
@@ -26,6 +29,8 @@
   />
 </svelte:head>
 
+<AuthDialog />
+
 <header class="border-b">
   <div class="container mx-auto flex items-center justify-between px-4 py-4">
     <a href="/" class="text-xl font-bold">Run Sous BPM</a>
@@ -33,7 +38,17 @@
       <Button href={REPOSITORY} variant="ghost" class="max-sm:hidden">
         Source code
       </Button>
-      <Button href="/auth/login" variant="outline">Login</Button>
+      {#if $userStore.isAuthenticated}
+        <Button href="/dashboard" variant="outline">Dashboard</Button>
+      {:else}
+        <Button
+          href={authHref("login")}
+          variant="outline"
+          data-sveltekit-reset={false}
+        >
+          Login
+        </Button>
+      {/if}
     </nav>
   </div>
 </header>
@@ -50,9 +65,16 @@
         Run Sous BPM puts your Last.fm history on your Strava routes. Pick a
         song to find the streets, or pick a street to find the song.
       </p>
-      <Button href="/auth/register" size="lg" class="mt-5">
-        Create an account
-      </Button>
+      {#if !$userStore.isAuthenticated}
+        <Button
+          href={authHref("register")}
+          size="lg"
+          class="mt-5"
+          data-sveltekit-reset={false}
+        >
+          Create an account
+        </Button>
+      {/if}
     </div>
   </div>
 

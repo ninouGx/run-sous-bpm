@@ -1,6 +1,15 @@
 import { goto } from "$app/navigation";
 import type { ApiError } from "./types";
 
+export class RequestError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
 class ApiClient {
   private baseUrl: string;
 
@@ -60,14 +69,17 @@ class ApiClient {
 
     // Cas spécial : 401 = pas authentifié
     if (response.status === 401) {
-      // Redirect vers login (sauf si on est déjà sur /auth/login)
-      if (!window.location.pathname.startsWith("/auth")) {
-        goto("/auth/login");
+      // Seul le dashboard exige une session. Ailleurs, le composant affiche l'erreur
+      if (window.location.pathname.startsWith("/dashboard")) {
+        goto("/?auth=login");
       }
     }
 
     // Throw l'erreur pour que le composant puisse la catch
-    throw new Error(errorData.message || errorData.error);
+    throw new RequestError(
+      errorData.message || errorData.error,
+      response.status,
+    );
   }
 
   /**

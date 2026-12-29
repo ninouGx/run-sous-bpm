@@ -21,8 +21,7 @@
 
     try {
       await authService.logout();
-      toast.success("Logged out successfully");
-      goto("/auth/login");
+      goto("/");
     } catch {
       toast.error("Failed to logout. Please try again.");
       isLoggingOut = false;
